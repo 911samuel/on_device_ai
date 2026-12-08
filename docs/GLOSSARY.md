@@ -220,13 +220,13 @@ model.
 | If you want to… | Read |
 |---|---|
 | Know what this app is and how to run it | [`../README.md`](../README.md) |
+| Understand every control and readout in the app | [`USING_THE_APP.md`](USING_THE_APP.md) |
 | See the numbers, explained | [`BENCHMARKS.md`](BENCHMARKS.md) |
 | Understand how the code is put together | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
 | Choose between LiteRT / ML Kit / ONNX / cloud | [`COMPARISON.md`](COMPARISON.md) |
 | See what's really inside a model file | [`MODEL_INSPECTION.md`](MODEL_INSPECTION.md) |
 | Check the offline claim yourself | [`OFFLINE_VERIFICATION.md`](OFFLINE_VERIFICATION.md) |
-| Read the hard questions with honest answers | [`QA.md`](QA.md) — Part A is written for beginners |
-| Present this to your team | [`SLIDES.md`](SLIDES.md) + [`SPEAKER_NOTES.md`](SPEAKER_NOTES.md) |
+| Find an answer to a specific question | [`FAQ.md`](FAQ.md) — Part A assumes no ML background |
 
 And if something here was still confusing, that's a documentation bug worth reporting — this page exists to make
 the rest readable.

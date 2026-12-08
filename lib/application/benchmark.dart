@@ -1,4 +1,5 @@
 import '../domain/input_image.dart';
+import '../domain/resize_strategy.dart';
 import '../domain/on_device_model.dart';
 import '../domain/prediction.dart';
 
@@ -111,11 +112,17 @@ class BenchmarkRunner {
 
   /// [model] must already be initialised. [iterations] includes the cold run,
   /// so 30 means 1 cold + 29 warm.
+  ///
+  /// [resize] must match whatever the caller is displaying alongside the report.
+  /// The two fitting strategies do different amounts of work, so benchmarking
+  /// one while showing a prediction from the other would report a timing for a
+  /// configuration nobody is looking at.
   Future<BenchmarkReport> run({
     required OnDeviceModel model,
     required InputImage image,
     required String backendLabel,
     int iterations = 30,
+    ResizeStrategy resize = ResizeStrategy.stretch,
   }) async {
     if (iterations < 2) {
       throw ArgumentError.value(
@@ -125,11 +132,11 @@ class BenchmarkRunner {
       );
     }
 
-    final first = await model.predict(image);
+    final first = await model.predict(image, resize: resize);
     final warm = <PhaseTimings>[];
     var last = first;
     for (var i = 1; i < iterations; i++) {
-      last = await model.predict(image);
+      last = await model.predict(image, resize: resize);
       warm.add(last.timings);
       // Yield to the event loop so a long benchmark cannot starve the UI.
       await Future<void>.delayed(Duration.zero);

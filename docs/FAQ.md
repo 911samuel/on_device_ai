@@ -1,17 +1,17 @@
-# Q&A preparation
+# FAQ
 
-New to this? Read [`GLOSSARY.md`](GLOSSARY.md) first, then **Part A** below.
+New to on-device ML? Read [`GLOSSARY.md`](GLOSSARY.md) first, then **Part A** below.
 
-Every technical answer opens with a **short answer** in bold — enough for a beginner or a quick skim — followed
-by the detail you'd need if someone pushes. Figures are from a physical iPhone 13 Pro (A15) unless stated.
-Where something wasn't measured, the answer says so.
+Every technical answer opens with a **short answer** in bold — enough for a quick skim — followed by the detail
+behind it. Figures are from a physical iPhone 13 Pro (A15) unless stated. Where something was not measured, the
+answer says so rather than estimating.
 
-* **Part A** — 6 questions beginners actually ask
-* **Part B** — 22 questions senior engineers are likely to ask
+* **Part A** — orientation, if on-device ML is new to you
+* **Part B** — engineering detail, with the trade-offs and the unknowns
 
 ---
 
-# Part A — beginner questions
+# Part A — getting oriented
 
 ### A1. Is this "real AI", or a trick?
 
@@ -91,7 +91,7 @@ knows. That's the single most instructive five minutes available here.
 
 ---
 
-# Part B — engineering questions
+# Part B — engineering detail
 
 ### 1. Why LiteRT instead of ML Kit?
 
@@ -235,8 +235,9 @@ A real over-the-air path needs:
 **Short answer: typically ~1% top-1 on models like these — but our two models differ in architecture too, so be
 careful what you attribute to quantization.**
 
-Our quantized model is MobileNet**V1** while the float one is V2, so architecture and precision both differ.
-State that when you show it.
+The quantized model here is MobileNet**V1** while the float one is V2, so architecture and precision both
+differ. Any comparison between them conflates those two variables — worth stating explicitly wherever these
+numbers are quoted.
 
 What is purely a quantization artefact: the uint8 output has scale 1/256, so confidence resolution is 0.39% and
 any class below 1/512 rounds to **zero**. Across 1,001 classes the dequantized distribution therefore sums to

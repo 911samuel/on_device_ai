@@ -50,7 +50,10 @@ void main() {
     await controller.start();
 
     expect(controller.status, ControllerStatus.error);
-    expect(controller.errorMessage, contains('model file is missing'));
+    expect(controller.errorMessage, contains('model files are missing'));
+    expect(controller.errorMessage, contains('fetch_models.sh'),
+        reason: 'a fresh clone that skipped the fetch step is the likely cause, '
+            'so the message must name the fix');
     expect(controller.errorDetail, contains('ModelAssetMissingException'));
     expect(controller.canRun, isFalse);
     controller.dispose();
@@ -255,6 +258,23 @@ void main() {
       controller.setResizeStrategy(ResizeStrategy.centreCrop);
       expect(controller.result, isNull,
           reason: 'a prediction from the old setting must not be shown');
+      controller.dispose();
+    });
+
+    test('the benchmark measures the strategy that is on screen', () async {
+      // Regression: the benchmark used to run 30 iterations with the default
+      // strategy while the displayed prediction used the selected one, so it
+      // timed a configuration nobody was looking at.
+      final model = FakeOnDeviceModel(spec: ModelCatalog.mobileNetV2Float32);
+      final controller = controllerWith(model);
+      await controller.start();
+
+      controller.setResizeStrategy(ResizeStrategy.centreCrop);
+      await controller.runBenchmark(iterations: 3);
+
+      expect(model.lastResize, ResizeStrategy.centreCrop,
+          reason: 'every benchmark iteration must use the selected strategy');
+      expect(controller.benchmark, isNotNull);
       controller.dispose();
     });
 

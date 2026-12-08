@@ -229,6 +229,7 @@ class ClassificationController extends ChangeNotifier {
         image: image,
         backendLabel: _backend.label,
         iterations: iterations,
+        resize: _resizeStrategy,
       );
       _result = await model.predict(image, resize: _resizeStrategy);
       _setStatus(ControllerStatus.ready);

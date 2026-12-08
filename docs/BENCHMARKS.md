@@ -68,7 +68,7 @@ of the median here, versus 4–8× on the Android emulator.
 
 ---
 
-## 2. The four findings worth telling your colleagues
+## 2. The four findings that matter
 
 ### Finding 1: a dedicated AI chip computed the wrong answer
 

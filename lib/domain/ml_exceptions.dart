@@ -32,9 +32,17 @@ final class ModelAssetMissingException extends OnDeviceMlException {
 
   final String assetPath;
 
+  /// Deliberately mentions the fetch script.
+  ///
+  /// The `.tflite` weights are not committed to the repository — they are 17 MB
+  /// of binaries that `tool/fetch_models.sh` reproduces byte-for-byte — so the
+  /// overwhelmingly likely cause of this error is a fresh clone that skipped
+  /// that step. "Reinstall the app" would be true for a shipped build and
+  /// useless for everyone actually running this PoC.
   @override
   String get userMessage =>
-      'The model file is missing from this build. Reinstall the app.';
+      'The model files are missing from this build. If you are running from '
+      'source, run ./tool/fetch_models.sh and rebuild.';
 }
 
 /// The runtime refused to build a model from the asset, or the asset is not a

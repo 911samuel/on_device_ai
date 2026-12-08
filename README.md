@@ -19,6 +19,45 @@ look impressive.
 > physical iPhone 13 Pro (20.3 ms total). Debug builds and simulators are both slower; see
 > [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for the measured device figures.
 
+## Quick start
+
+The `.tflite` weights are **not committed** (17 MB of binaries a script reproduces byte-for-byte), so
+**step 1 is not optional on a fresh clone** — skip it and the app builds fine, then tells you the models are
+missing.
+
+```bash
+./tool/fetch_models.sh     # 1. download the two models (~85 MB fetched, 17 MB kept)
+flutter pub get            # 2. dependencies
+flutter run                # 3. pick your device when prompted
+```
+
+No Python needed to run the app. (It's only needed for the optional reference tooling in `tool/`.)
+
+Optional, no device required:
+
+```bash
+flutter analyze && flutter test    # 86 unit tests on the host machine
+```
+
+### What you should see on first run
+
+The app opens on the Grace Hopper photo with `CompiledModel · float32 · GPU→CPU` selected. Tap
+**Run inference** → *"military uniform, 87.5%"*.
+
+### Four things that look broken but are not
+
+Read this before filing a bug — each one is the app working as designed.
+
+| What you see | Why |
+|---|---|
+| Selecting **`NPU→CPU`** shows a red error on a physical iPhone | **Intentional and the most interesting result here.** The app checked the Neural Engine against the CPU, found it 4.9% off, and refused to use it. See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) |
+| Your **own gallery photos score 10–30%** | The model knows 1,001 ImageNet classes — no `person`, `building`, `road` or `food` among them. It cannot abstain, so it guesses. See [`docs/FAQ.md`](docs/FAQ.md) A5b |
+| The **first prediction takes 200–900 ms**, then ~20 ms | Cold start: model loading plus Dart warm-up, paid once per session |
+| **Result cards disappear** when you change backend, framing, or image | Deliberate — a result on screen always belongs to the settings on screen |
+
+Latency figures quoted in this README are **release builds on a physical iPhone 13 Pro**. A debug build or a
+simulator is several times slower; don't compare them.
+
 ## New to on-device AI? Start here
 
 **[`docs/GLOSSARY.md`](docs/GLOSSARY.md) explains every term in this repo in plain language** — no maths, no
@@ -80,7 +119,7 @@ Inference                 PASS   matched against a Python reference on all three
 Offline test              PASS   no INTERNET permission in release; suite passes with network unreachable
 iOS (device + simulator)  PASS
 Android                   PASS   Pixel 8 emulator, arm64-v8a
-Tests                     PASS   86 unit + 15 integration (13 pass / 2 skipped on device)
+Tests                     PASS   87 unit + 15 integration
 
 GPU acceleration (iOS)    VERIFIED       Metal on A15: ~4.5-4.9 ms vs 9.54 ms CPU-only = ~2x speed-up
                                          (1.95-2.11x across three runs)
@@ -245,7 +284,7 @@ Stated plainly, because a PoC that hides its costs isn't useful to anyone.
   preserves shape, discards the edges). Neither wins everywhere — cropping took the Labrador photo from 0.2751
   to **0.5101**, and took Grace Hopper from 0.8035 down to 0.5195 by cropping the uniform out of frame. Stretch
   stays the default because it matches `tool/reference_predict.py` and the committed fixture, so the bit-level
-  parity tests describe that path. See [`docs/QA.md`](docs/QA.md) question 19b.
+  parity tests describe that path. See [`docs/FAQ.md`](docs/FAQ.md) question 19b.
 * **The model cannot say "I don't know."** It always returns one of 1,001 ImageNet classes — a set with 120 dog
   breeds and **no** person, building, road or food class. Photograph anything outside that list and you get a
   confident-looking label at a low score. The UI now flags this (*"Low confidence"* under 50%, *"Inconclusive"*
@@ -253,51 +292,41 @@ Stated plainly, because a PoC that hides its costs isn't useful to anyone.
 * **Not a camera app.** Single-image classification only. A live pipeline needs frame throttling, YUV→RGB
   conversion and back-pressure, none of which is here.
 
-## Running it
+## Everything else you can run
 
-The `.tflite` weights are **not committed** — they are 17 MB of binaries that `tool/fetch_models.sh` reproduces
-byte-for-byte from Google's public storage, with SHA-256 digests asserted at app startup and in the test suite.
-So step 1 is not optional on a fresh clone.
+The three commands in [Quick start](#quick-start) are all you need to use the app. These reproduce the rest of
+the project's claims yourself.
 
 ```bash
-# 1. Fetch the models (~85 MB download, only the .tflite files are kept)
-./tool/fetch_models.sh
-
-# 2. Regenerate the reference fixture (optional — it is committed)
-python3 tool/inspect_model.py
-python3 tool/reference_predict.py
-
-# 3. Dependencies
-flutter pub get
-
-# 4. Static analysis and unit tests (no device needed)
-flutter analyze
-flutter test
-
-# 5. Run the app
-flutter run -d <device-id>          # `flutter devices` to list
-
-# 6. Real inference on a device, validated against the Python reference,
-#    plus the 30-run benchmark. This is what produces docs/BENCHMARKS.md.
+# Real inference on a device, validated against the Python reference,
+# plus the 30-run benchmark. This is what produces docs/BENCHMARKS.md.
 flutter test integration_test/on_device_inference_test.dart -d <device-id>
 
-# 7. Release build + the offline audit
+# Release build + the offline audit (Android)
 flutter build apk --release --split-per-abi
 aapt2 dump permissions build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+
+# Rank your own photos before demoing them — which will score well, and
+# which toggle position to use for each
+python3 tool/rank_demo_images.py <folder-of-photos>
+
+# Regenerate the model inspection and the reference fixture (both committed)
+python3 tool/inspect_model.py
+python3 tool/reference_predict.py
 ```
 
-Requires Python 3 with `tensorflow`, `numpy` and `Pillow` for the reference tooling only — the app itself needs
-none of it.
+The Python tooling needs `tensorflow`, `numpy` and `Pillow`. **The app itself needs none of it** — it is only
+used to produce an independent answer key that the Dart pipeline is checked against.
 
-**If you're new here and want to actually learn something:** run step 5, then point the app at a photo of
-something *not* in its 1,001 categories — a laptop charger, a houseplant, your desk. Watch it confidently pick
-the closest thing it knows. That single experiment teaches more about how these models behave than any
-tutorial: the model always answers, even when the right answer isn't available to it.
+**If you're new here and want to actually learn something:** run the app, then point it at something *not* in
+its 1,001 categories — a laptop charger, a houseplant, your desk. Watch it confidently pick the closest thing it
+knows, and watch the app label the result *"Inconclusive"*. That single experiment teaches more about how these
+models behave than any tutorial: the model always answers, even when the right answer isn't available to it.
 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) has more experiments like that.
 
 ## Testing strategy
 
-**86 unit tests** run on the host machine with no native runtime, covering the layers where classification bugs
+**87 unit tests** run on the host machine with no native runtime, covering the layers where classification bugs
 actually live:
 
 * `image_preprocessor_test.dart` — normalisation compared **element-by-element against the Python reference
@@ -347,14 +376,15 @@ UI-driven inference in an Android release build.
 
 | If you want to… | Read |
 |---|---|
+| Just run it | the Quick start above |
 | Understand the vocabulary | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — start here if you're new |
 | See the numbers and what they mean | [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) |
 | Understand the code structure | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Choose between LiteRT / ML Kit / ONNX / cloud | [`docs/COMPARISON.md`](docs/COMPARISON.md) |
 | Check the offline claim yourself | [`docs/OFFLINE_VERIFICATION.md`](docs/OFFLINE_VERIFICATION.md) |
 | See what's actually inside the model files | [`docs/MODEL_INSPECTION.md`](docs/MODEL_INSPECTION.md) |
-| Present this to a team | [`docs/SLIDES.md`](docs/SLIDES.md) + [`docs/SPEAKER_NOTES.md`](docs/SPEAKER_NOTES.md) |
-| Prepare for hard questions | [`docs/QA.md`](docs/QA.md) |
+| Know what every control and readout means | [`docs/USING_THE_APP.md`](docs/USING_THE_APP.md) |
+| Find an answer to a specific question | [`docs/FAQ.md`](docs/FAQ.md) |
 
 ## Repository layout
 
@@ -365,9 +395,12 @@ lib/application/   controller, benchmark statistics
 lib/ui/            page + diagnostic cards
 assets/models/     two .tflite files + 1001-line label file
 assets/images/     three sample photos + generated calibration pattern
-tool/              fetch_models.sh, inspect_model.py, reference_predict.py
-test/              86 host-side unit tests + generated reference fixture
+tool/              fetch_models.sh      download the two models (run this first)
+                   inspect_model.py     read the tensor contract out of the .tflite files
+                   reference_predict.py generate the independent answer key
+                   rank_demo_images.py  score candidate demo photos before presenting
+test/              87 host-side unit tests + generated reference fixture
 integration_test/  on-device inference validation and benchmark harness
-docs/              glossary, architecture, model inspection, benchmarks, offline verification,
-                   comparison, slides, speaker notes, Q&A
+docs/              glossary, using the app, architecture, model inspection, benchmarks,
+                   offline verification, comparison, FAQ
 ```

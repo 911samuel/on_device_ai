@@ -51,7 +51,15 @@ class ReferenceFixture {
 Uint8List readRepoFile(String path) {
   final file = File(path);
   if (!file.existsSync()) {
-    throw StateError('Missing $path');
+    // The `.tflite` weights are deliberately not committed, so on a fresh clone
+    // this is almost always "you have not run the fetch script yet" rather than
+    // a genuine defect. Say so, instead of a bare "Missing <path>".
+    final hint = path.endsWith('.tflite')
+        ? '\n\nThe model files are not committed to this repository. Run:\n'
+            '    ./tool/fetch_models.sh\n'
+            'and re-run the tests. See the Quick start in README.md.'
+        : '';
+    throw StateError('Missing $path$hint');
   }
   return file.readAsBytesSync();
 }
